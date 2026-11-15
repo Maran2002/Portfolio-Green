@@ -36,7 +36,8 @@ export default function RootLayout({ children }) {
 
   return (
     <html lang="en" className="dark">
-      <body>
+      {/* Browser extensions can mark the body before React hydrates it. */}
+      <body suppressHydrationWarning>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
         <ClientShell>{children}</ClientShell>
         <Analytics />

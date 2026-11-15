@@ -226,6 +226,7 @@ const ContactForm = () => {
           onSubmit={handleSubmit}
           noValidate
         >
+          {/* Autofill extensions can add attributes directly to form controls before hydration. */}
 
           {/* Left Column */}
           <div className="flex flex-col">
@@ -244,6 +245,7 @@ const ContactForm = () => {
             <div className="reveal-item">
               <motion.button
                 {...tapPrimary}
+                suppressHydrationWarning
                 type="submit"
                 disabled={loading}
                 className="group w-auto self-start inline-flex items-center gap-3 px-8 py-4 bg-green-500 text-black font-bold text-base rounded-full hover:bg-green-400 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-[0_0_20px_rgba(34,197,94,0.35)] hover:shadow-[0_0_35px_rgba(34,197,94,0.55)] cursor-pointer"
@@ -275,6 +277,7 @@ const ContactForm = () => {
             <div className="reveal-item">
               <input
                 type="text"
+                suppressHydrationWarning
                 id="name"
                 name="name"
                 value={formData.name}
@@ -293,6 +296,7 @@ const ContactForm = () => {
             <div className="reveal-item">
               <input
                 type="email"
+                suppressHydrationWarning
                 id="email"
                 name="email"
                 value={formData.email}
@@ -310,6 +314,7 @@ const ContactForm = () => {
             </div>
             <div className="reveal-item">
               <textarea
+                suppressHydrationWarning
                 id="message"
                 name="message"
                 value={formData.message}

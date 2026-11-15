@@ -1,72 +1,63 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
-const CursorFollower = () => {
+const interactive = "a, button, [role='button'], input, textarea, select, label";
+
+export default function CursorFollower() {
   const dotRef = useRef(null);
   const trailerRef = useRef(null);
 
   useEffect(() => {
-    const dot = dotRef.current;
-    const trailer = trailerRef.current;
-    if (!dot || !trailer) return;
+    const desktop = window.matchMedia("(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let stop;
 
-    const onMove = (e) => {
-      gsap.to(dot, { x: e.clientX, y: e.clientY, duration: 0.06, ease: "power3.out" });
-      gsap.to(trailer, { x: e.clientX, y: e.clientY, duration: 0.4, ease: "power3.out" });
-    };
+    function update() {
+      stop?.();
+      if (!desktop.matches) return;
 
-    const onEnterInteractive = () => {
-      gsap.to(trailer, { scale: 1.8, borderColor: "rgba(34,197,94,0.8)", duration: 0.25, ease: "power2.out" });
-      gsap.to(dot, { scale: 0, duration: 0.2 });
-    };
+      const dot = dotRef.current;
+      const trailer = trailerRef.current;
+      const dotX = gsap.quickTo(dot, "x", { duration: 0.06 });
+      const dotY = gsap.quickTo(dot, "y", { duration: 0.06 });
+      const trailerX = gsap.quickTo(trailer, "x", { duration: 0.4 });
+      const trailerY = gsap.quickTo(trailer, "y", { duration: 0.4 });
+      const onMove = ({ clientX, clientY }) => {
+        dotX(clientX);
+        dotY(clientY);
+        trailerX(clientX);
+        trailerY(clientY);
+      };
 
-    const onLeaveInteractive = () => {
-      gsap.to(trailer, { scale: 1, borderColor: "rgba(34,197,94,0.45)", duration: 0.25, ease: "power2.out" });
-      gsap.to(dot, { scale: 1, duration: 0.2 });
-    };
+      function onHover({ target, relatedTarget }) {
+        const hovered = target instanceof Element && target.closest(interactive);
+        const previous = relatedTarget instanceof Element && relatedTarget.closest(interactive);
+        if (Boolean(hovered) === Boolean(previous)) return;
+        gsap.to(trailer, { scale: hovered ? 1.8 : 1, duration: 0.25, overwrite: "auto" });
+        gsap.to(dot, { scale: hovered ? 0 : 1, duration: 0.2, overwrite: "auto" });
+      }
 
-    window.addEventListener("mousemove", onMove);
+      window.addEventListener("mousemove", onMove, { passive: true });
+      document.addEventListener("pointerover", onHover, { passive: true });
+      stop = () => {
+        window.removeEventListener("mousemove", onMove);
+        document.removeEventListener("pointerover", onHover);
+        gsap.killTweensOf([dot, trailer]);
+        stop = undefined;
+      };
+    }
 
-    // Attach hover listeners to all interactive elements after DOM is ready
-    const attach = () => {
-      const els = document.querySelectorAll("a, button, [role='button'], input, textarea, select, label");
-      els.forEach((el) => {
-        el.addEventListener("mouseenter", onEnterInteractive);
-        el.addEventListener("mouseleave", onLeaveInteractive);
-      });
-      return els;
-    };
-
-    const els = attach();
-
-    // Use MutationObserver to re-attach on DOM changes (dynamic content)
-    const observer = new MutationObserver(() => {
-      const newEls = document.querySelectorAll("a, button, [role='button'], input, textarea, select, label");
-      newEls.forEach((el) => {
-        el.removeEventListener("mouseenter", onEnterInteractive);
-        el.removeEventListener("mouseleave", onLeaveInteractive);
-        el.addEventListener("mouseenter", onEnterInteractive);
-        el.addEventListener("mouseleave", onLeaveInteractive);
-      });
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-
+    update();
+    desktop.addEventListener("change", update);
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      els.forEach((el) => {
-        el.removeEventListener("mouseenter", onEnterInteractive);
-        el.removeEventListener("mouseleave", onLeaveInteractive);
-      });
-      observer.disconnect();
+      stop?.();
+      desktop.removeEventListener("change", update);
     };
   }, []);
 
   return (
     <>
-      <div ref={dotRef} className="cursor-dot hidden lg:block" />
-      <div ref={trailerRef} className="cursor-trailer hidden lg:block" />
+      <div ref={dotRef} className="cursor-dot hidden lg:block" aria-hidden="true" />
+      <div ref={trailerRef} className="cursor-trailer hidden lg:block" aria-hidden="true" />
     </>
   );
-};
-
-export default CursorFollower;
+}

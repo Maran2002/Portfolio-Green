@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Code2, ExternalLink, Github, Globe, Layers3, Smartphone } from "lucide-react";
 import { fetchWithAuth } from "../utils/apiConfig";
-import { markPortfolioBootTask } from "../utils/portfolioBoot";
+import { getProjectImageSrc } from "../utils/projectImage";
 import PageTransition from "./common/PageTransition";
 import {
   staggerContainerSlow,
@@ -15,84 +15,33 @@ import {
   scaleInBounce,
   fadeIn,
 } from "../utils/motionVariants";
-import { tapPrimary, springCinematic } from "../utils/motionConfig";
+import { tapPrimary } from "../utils/motionConfig";
 
-const ProjectDetails = () => {
-  const { id } = useParams();
+const ProjectDetails = ({ id }) => {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const heroImageRef = useRef(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const heroImage = imageFailed ? null : getProjectImageSrc(project);
 
   useEffect(() => {
+    const controller = new AbortController();
     window.scrollTo(0, 0);
     const loadProject = async () => {
-      let requestFailed = false;
       try {
-        const res = await fetchWithAuth("/api/projects");
+        const res = await fetchWithAuth(`/api/projects/${encodeURIComponent(id)}`, { signal: controller.signal });
         const data = await res.json();
-        let found = null;
-        if (data.success && data.projects.length > 0) {
-          found = data.projects.find(
-            (item) => (item._id === id || String(item.id) === id) && item.isActive !== false
-          );
+        if (!controller.signal.aborted && res.ok && data.success) {
+          setProject(data.project);
         }
-        setProject(found);
       } catch (err) {
-        console.error("Failed to fetch", err);
-        requestFailed = true;
-        setLoadFailed(true);
+        if (!controller.signal.aborted) console.error("Failed to fetch project", err);
       } finally {
-        markPortfolioBootTask("data", requestFailed ? "failed" : "ready");
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     loadProject();
+    return () => controller.abort();
   }, [id]);
-
-  useEffect(() => {
-    if (loading) return undefined;
-    if (!project?.base64Image) {
-      markPortfolioBootTask("assets", loadFailed ? "failed" : "ready");
-      return undefined;
-    }
-
-    const image = heroImageRef.current;
-    if (!image) {
-      markPortfolioBootTask("assets", "failed");
-      return undefined;
-    }
-
-    let settled = false;
-    const settle = (result) => {
-      if (settled) return;
-      settled = true;
-      markPortfolioBootTask("assets", result);
-    };
-    const decode = () => {
-      if (image.naturalWidth <= 0) {
-        settle("failed");
-      } else if (typeof image.decode === "function") {
-        image.decode().then(() => settle("ready")).catch(() => settle("failed"));
-      } else {
-        settle("ready");
-      }
-    };
-    const onLoad = () => decode();
-    const onError = () => settle("failed");
-
-    if (image.complete) {
-      decode();
-    } else {
-      image.addEventListener("load", onLoad, { once: true });
-      image.addEventListener("error", onError, { once: true });
-    }
-
-    return () => {
-      image.removeEventListener("load", onLoad);
-      image.removeEventListener("error", onError);
-    };
-  }, [loadFailed, loading, project]);
 
   if (loading) {
     return (
@@ -141,18 +90,20 @@ const ProjectDetails = () => {
     <PageTransition variant="slideUp">
       <div className="public-site project-detail-page min-h-screen pb-16 pt-14 text-white lg:pt-0">
         <section className="project-detail-hero relative isolate flex min-h-[440px] items-end overflow-hidden md:min-h-[540px]">
-          {project.base64Image ? (
-            <motion.img
-              ref={heroImageRef}
-              initial={{ scale: 1.08, opacity: 0.6 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={springCinematic}
-              src={project.base64Image}
+          {heroImage ? (
+            <Image
+              src={heroImage}
               alt={`${project.title} preview`}
-              className="project-detail-hero-image absolute inset-0 h-full w-full object-cover"
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="(min-width: 1024px) calc(100vw - 280px), 100vw"
+              unoptimized={project.imageIsSvg}
+              onError={() => setImageFailed(true)}
+              className="project-detail-hero-image object-cover"
             />
           ) : (
-            <motion.div
+            <Motion.div
               variants={fadeIn}
               initial="hidden"
               animate="show"
@@ -161,36 +112,36 @@ const ProjectDetails = () => {
               <span className={`project-detail-monogram select-none ${project.accent || ""}`} aria-hidden="true">
                 {project.title.substring(0, 2).toUpperCase()}
               </span>
-            </motion.div>
+            </Motion.div>
           )}
 
           <div className="project-detail-hero-shade absolute inset-0" aria-hidden="true" />
           <div className="project-detail-hero-grid absolute inset-0" aria-hidden="true" />
 
           <div className="container relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-7 md:px-8 md:pb-14 md:pt-9">
-            <motion.div initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2, duration: 0.45 }}>
+            <Motion.div initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2, duration: 0.45 }}>
               <Link href="/" className="project-detail-back inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold">
                 <ArrowLeft size={15} /> Back to portfolio
               </Link>
-            </motion.div>
+            </Motion.div>
 
-            <motion.div initial="hidden" animate="show" variants={staggerContainerSlow} className="mt-24 flex flex-col items-start justify-between gap-7 md:mt-32 lg:flex-row lg:items-end">
+            <Motion.div initial="hidden" animate="show" variants={staggerContainerSlow} className="mt-24 flex flex-col items-start justify-between gap-7 md:mt-32 lg:flex-row lg:items-end">
               <div className="max-w-3xl">
-                <motion.div variants={fadeUp} className="mb-5 flex flex-wrap items-center gap-3">
+                <Motion.div variants={fadeUp} className="mb-5 flex flex-wrap items-center gap-3">
                   <span className="project-detail-kicker">SELECTED WORK</span>
                   <span className="project-detail-divider" aria-hidden="true" />
                   <span className="project-detail-type inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[10px] font-bold uppercase tracking-[.16em]">
                     {isWebProject ? <Globe size={13} /> : <Smartphone size={13} />}
                     {projectType}
                   </span>
-                </motion.div>
-                <motion.h1 variants={fadeUp} className="max-w-3xl text-4xl font-black leading-[.98] tracking-[-.055em] text-white sm:text-5xl md:text-7xl">
+                </Motion.div>
+                <Motion.h1 variants={fadeUp} className="max-w-3xl text-4xl font-black leading-[.98] tracking-[-.055em] text-white sm:text-5xl md:text-7xl">
                   {project.title}
-                </motion.h1>
+                </Motion.h1>
               </div>
 
               {project.url && (
-                <motion.a
+                <Motion.a
                   variants={fadeUp}
                   {...tapPrimary}
                   href={project.url}
@@ -199,9 +150,9 @@ const ProjectDetails = () => {
                   className="project-detail-button project-detail-button-primary shrink-0"
                 >
                   Visit live project <ExternalLink size={16} />
-                </motion.a>
+                </Motion.a>
               )}
-            </motion.div>
+            </Motion.div>
 
             <div className="project-detail-hero-foot mt-9 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.2em]">
               <span className="project-detail-status-dot" />
@@ -221,9 +172,9 @@ const ProjectDetails = () => {
             <span className="hidden text-[10px] font-bold tracking-[.2em] text-emerald-100/35 sm:block">01 / 01</span>
           </div>
 
-          <motion.div initial="hidden" animate="show" variants={staggerContainerSlow} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.75fr)] lg:gap-6">
+          <Motion.div initial="hidden" animate="show" variants={staggerContainerSlow} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,.75fr)] lg:gap-6">
             <div className="space-y-5">
-              <motion.section variants={fadeUp} className="project-detail-panel project-detail-overview rounded-3xl p-6 md:p-9">
+              <Motion.section variants={fadeUp} className="project-detail-panel project-detail-overview rounded-3xl p-6 md:p-9">
                 <div className="mb-6 flex items-center justify-between gap-4">
                   <div>
                     <p className="project-detail-kicker mb-2">01 / OVERVIEW</p>
@@ -234,21 +185,21 @@ const ProjectDetails = () => {
                 <p className="project-detail-copy whitespace-pre-wrap text-sm leading-7 md:text-base md:leading-8">
                   {project.description}
                 </p>
-              </motion.section>
+              </Motion.section>
 
               {project.complexity && (
-                <motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-9">
+                <Motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-9">
                   <p className="project-detail-kicker mb-2">02 / ENGINEERING</p>
                   <h2 className="mb-5 text-xl font-bold tracking-tight text-white md:text-2xl">Engineering complexity</h2>
                   <p className="project-detail-copy whitespace-pre-wrap text-sm leading-7 md:text-base md:leading-8">
                     {project.complexity}
                   </p>
-                </motion.section>
+                </Motion.section>
               )}
             </div>
 
             <aside className="space-y-5">
-              <motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-7">
+              <Motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-7">
                 <div className="mb-5 flex items-center gap-3">
                   <span className="project-detail-panel-icon"><Layers3 size={17} /></span>
                   <div>
@@ -257,20 +208,20 @@ const ProjectDetails = () => {
                   </div>
                 </div>
                 {project.tech?.length ? (
-                  <motion.div variants={staggerContainerFast} className="flex flex-wrap gap-2">
+                  <Motion.div variants={staggerContainerFast} className="flex flex-wrap gap-2">
                     {project.tech.map((technology) => (
-                      <motion.span variants={scaleInBounce} key={technology} className="project-detail-tech-chip rounded-xl px-3 py-2 text-xs font-semibold">
+                      <Motion.span variants={scaleInBounce} key={technology} className="project-detail-tech-chip rounded-xl px-3 py-2 text-xs font-semibold">
                         {technology}
-                      </motion.span>
+                      </Motion.span>
                     ))}
-                  </motion.div>
+                  </Motion.div>
                 ) : (
                   <p className="text-sm text-slate-400">Technology details are not listed for this project.</p>
                 )}
-              </motion.section>
+              </Motion.section>
 
               {project.link && (
-                <motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-7">
+                <Motion.section variants={fadeUp} className="project-detail-panel rounded-3xl p-6 md:p-7">
                   <p className="project-detail-kicker mb-4">REPOSITORY / 02</p>
                   <a href={project.link} target="_blank" rel="noopener noreferrer" className="project-detail-repository-link group flex items-center gap-3 rounded-2xl px-4 py-3.5">
                     <span className="project-detail-repo-icon"><Github size={16} /></span>
@@ -280,12 +231,12 @@ const ProjectDetails = () => {
                     </span>
                     <ArrowRight size={15} className="text-emerald-300 transition-transform duration-300 group-hover:translate-x-1" />
                   </a>
-                </motion.section>
+                </Motion.section>
               )}
             </aside>
-          </motion.div>
+          </Motion.div>
 
-          <motion.section variants={fadeUp} initial="hidden" animate="show" className="project-detail-cta mt-8 flex flex-col items-start justify-between gap-6 rounded-3xl p-6 md:mt-12 md:flex-row md:items-center md:p-9">
+          <Motion.section variants={fadeUp} initial="hidden" animate="show" className="project-detail-cta mt-8 flex flex-col items-start justify-between gap-6 rounded-3xl p-6 md:mt-12 md:flex-row md:items-center md:p-9">
             <div>
               <p className="project-detail-kicker mb-2">HAVE A PROJECT IN MIND?</p>
               <h2 className="text-xl font-bold tracking-tight text-white md:text-2xl">Let’s build something thoughtful.</h2>
@@ -294,7 +245,7 @@ const ProjectDetails = () => {
             <Link href="/#contact" className="project-detail-button project-detail-button-secondary shrink-0">
               Get in touch <ArrowRight size={16} />
             </Link>
-          </motion.section>
+          </Motion.section>
         </main>
       </div>
     </PageTransition>

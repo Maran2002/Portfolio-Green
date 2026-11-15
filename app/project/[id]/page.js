@@ -1,7 +1,9 @@
 "use client";
 
 import ProjectDetails from "../../../src/components/ProjectDetails";
+import { useParams } from "next/navigation";
 
 export default function ProjectPage() {
-  return <ProjectDetails />;
+  const { id } = useParams();
+  return <ProjectDetails key={id} id={id} />;
 }
