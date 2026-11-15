@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <div id="home" className="hero-shell relative min-h-screen overflow-hidden px-5 pb-20 pt-24 sm:px-8 lg:px-12 lg:pt-20">
       <div className="hero-layout relative z-10 mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.04fr_.96fr]">
-        <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, ease: [.2, .7, .2, 1] }} className="hero-copy">
+        <div className="hero-copy">
           <div className="availability-pill"><span className="availability-dot" /> Open to opportunities</div>
           <p className="hero-eyebrow">FULL STACK ENGINEER <span>·</span> MERN</p>
           <h1>Hi, I’m <span className="emerald-text">{USER_INFO.firstName}</span><span className="hero-period">.</span></h1>
@@ -27,9 +27,10 @@ export default function Home() {
             <Link href="/resume" className="button-secondary">Resume <Download size={17} /></Link>
           </div>
           <div className="hero-note"><span className="hero-note-line" /> Available for select collaborations</div>
-        </motion.div>
+        </div>
 
         <div className="hero-visual" aria-hidden="true">
+          <div className="hero-static-mark"><Code2 /></div>
           <div className="visual-caption"><span className="caption-spark" /> Building with clarity <span className="caption-divider">/</span> Shipping with confidence</div>
           <div className="floating-tag tag-react"><Code2 size={17} /> REACT / NEXT.JS</div>
           <div className="floating-tag tag-scale"><Layers3 size={17} /> SCALABLE ARCHITECTURE</div>

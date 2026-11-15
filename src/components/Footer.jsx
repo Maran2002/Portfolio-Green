@@ -75,13 +75,13 @@ const Footer = () => {
             </div>
             
             <div className="flex items-center gap-4">
-              <motion.a variants={fadeUp} {...tapPrimary} href={CONTACT_INFO.linkedin} target="_blank" rel="noopener noreferrer" className="w-12 h-12 bg-dark-card border border-gray-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-all">
+              <motion.a variants={fadeUp} {...tapPrimary} href={CONTACT_INFO.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-12 h-12 bg-dark-card border border-gray-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-all">
                 <Linkedin size={20} />
               </motion.a>
               <motion.a variants={fadeUp} {...tapPrimary} href={CONTACT_INFO.leetcode} target="_blank" rel="noopener noreferrer" aria-label="LeetCode" title="LeetCode" className="w-12 h-12 bg-dark-card border border-gray-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-all">
                 <Code2 size={20} />
               </motion.a>
-              <motion.a variants={fadeUp} {...tapPrimary} href={CONTACT_INFO.github} target="_blank" rel="noopener noreferrer" className="w-12 h-12 bg-dark-card border border-gray-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-all">
+              <motion.a variants={fadeUp} {...tapPrimary} href={CONTACT_INFO.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="w-12 h-12 bg-dark-card border border-gray-800 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-all">
                 <Github size={20} />
               </motion.a>
             </div>

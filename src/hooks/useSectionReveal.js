@@ -1,51 +1,42 @@
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
-import { EASINGS, TIMINGS } from '../animations/motionTokens';
+import { useEffect } from "react";
 
-gsap.registerPlugin(ScrollTrigger);
+export function useSectionReveal(ref, { target, y = 22, stagger = 0, start = "top 90%" } = {}) {
+  useEffect(() => {
+    const section = ref.current;
+    if (!section || !window.IntersectionObserver || !Element.prototype.animate) return;
+    if (window.matchMedia("(max-width: 767px), (prefers-reduced-motion: reduce)").matches) return;
 
-export const useSectionReveal = (ref, options = {}) => {
-  useGSAP(() => {
-    if (!ref.current) return;
+    const elements = target ? [...section.querySelectorAll(target)] : [section];
+    if (!elements.length) return;
 
-    const isMobile = window.innerWidth < 768;
+    const animations = new Set();
+    const startPercent = Number.parseFloat(start.split(" ")[1]) || 90;
+    const observer = new IntersectionObserver((entries) => {
+      let index = 0;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (entry.target.matches(":focus-within")) continue;
 
-    const {
-      y = isMobile ? 14 : 22,
-      opacity = 0,
-      duration = isMobile ? TIMINGS.fast : TIMINGS.normal,
-      ease = EASINGS.premiumOut,
-      delay = 0,
-      stagger = 0,
-      target = null,
-      start = null,
-    } = options;
+        const animation = entry.target.animate([
+          { opacity: 0.45, translate: `0 ${y}px` },
+          { opacity: 1, translate: "0 0" },
+        ], {
+          duration: 420,
+          delay: Math.min(160, index * stagger * 1000),
+          easing: "cubic-bezier(.22, 1, .36, 1)",
+          fill: "backwards",
+        });
+        index += 1;
+        animations.add(animation);
+        animation.onfinish = () => animations.delete(animation);
+      }
+    }, { rootMargin: `0px 0px ${startPercent - 100}% 0px` });
 
-    const elements = target
-      ? gsap.utils.toArray(target, ref.current)
-      : [ref.current];
-
-    if (!elements || elements.length === 0) return;
-
-    elements.forEach((el, i) => {
-      gsap.set(el, { y, opacity });
-      gsap.to(el, {
-        y: 0,
-        opacity: 1,
-        duration,
-        ease,
-        delay: delay + i * stagger,
-        scrollTrigger: {
-          trigger: el,
-          // Fire earlier on mobile so tall cards don't miss the trigger
-          start: start || (isMobile ? "top 94%" : "top 88%"),
-          // Don't reverse on mobile — scroll-up reversal is janky on touch
-          toggleActions: isMobile
-            ? "play none none none"
-            : "play none none reverse",
-        },
-      });
-    });
-  }, { scope: ref });
-};
+    elements.forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [ref, target, y, stagger, start]);
+}

@@ -34,6 +34,15 @@ async function connectDatabase() {
 
 const json = (payload, status = 200) => Response.json(payload, { status });
 const serverError = () => json({ success: false, message: "Server Error" }, 500);
+const activeProjects = { isActive: { $ne: false } };
+const projectSummary = {
+  type: 1, title: 1, description: 1, tech: 1, updatedAt: 1,
+  hasImage: { $ne: [{ $ifNull: ["$base64Image", ""] }, ""] },
+  imageIsSvg: {
+    $eq: [{ $substrCP: [{ $ifNull: ["$base64Image", ""] }, 0, 19] }, "data:image/svg+xml;"],
+  },
+};
+const projectImagePattern = /^data:(image\/(?:png|jpeg|jpg|webp|avif|gif|svg\+xml|bmp|tiff|x-icon|vnd\.microsoft\.icon));base64,([\w+/=\r\n]+)$/i;
 
 const rateBuckets = globalThis.__portfolioRateBuckets || new Map();
 globalThis.__portfolioRateBuckets = rateBuckets;
@@ -156,6 +165,28 @@ async function analyticsVisitors(url) {
 }
 
 export async function handlePortfolioApi(request, path) {
+  // The image optimizer fetches public artwork without the browser's API headers.
+  const imageMatch = request.method === "GET" && /^projects\/([a-f\d]{24})\/image$/i.exec(path);
+  if (imageMatch) {
+    try {
+      await connectDatabase();
+      const project = await Project.findOne({ ...activeProjects, _id: imageMatch[1] }).select("base64Image").lean();
+      const image = projectImagePattern.exec(project?.base64Image || "");
+      if (!image) return new Response(null, { status: 404 });
+      return new Response(Buffer.from(image[2], "base64"), {
+        headers: {
+          "Content-Type": image[1].toLowerCase(),
+          "Cache-Control": "public, max-age=300",
+          "Content-Security-Policy": "default-src 'none'; sandbox",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    } catch (error) {
+      console.error("Project image request failed:", error);
+      return serverError();
+    }
+  }
+
   const limited = rateLimit(request);
   if (limited) return limited;
   const securityError = apiSecurityError(request);
@@ -186,7 +217,20 @@ export async function handlePortfolioApi(request, path) {
       const updated = await Settings.findOneAndUpdate({ key: parts[2] }, { value: body.value }, { upsert: true, new: true });
       return json({ success: true, setting: updated });
     }
-    if (parts.join("/") === "projects" && method === "GET") return json({ success: true, projects: await Project.find().sort({ createdAt: -1 }) });
+    if (path === "projects" && method === "GET") {
+      const projects = url.searchParams.get("view") === "summary"
+        ? await Project.aggregate([{ $match: activeProjects }, { $sort: { createdAt: -1 } }, { $project: projectSummary }])
+        : await Project.find().sort({ createdAt: -1 });
+      return json({ success: true, projects });
+    }
+    if (parts[0] === "projects" && parts.length === 2 && method === "GET") {
+      if (!mongoose.isObjectIdOrHexString(parts[1])) return json({ success: false, message: "Project not found" }, 404);
+      const [project] = await Project.aggregate([
+        { $match: { ...activeProjects, _id: new mongoose.Types.ObjectId(parts[1]) } },
+        { $project: { ...projectSummary, complexity: 1, url: 1, link: 1, color: 1, accent: 1 } },
+      ]);
+      return project ? json({ success: true, project }) : json({ success: false, message: "Project not found" }, 404);
+    }
     if (parts.join("/") === "admin/projects" && method === "GET") return json({ success: true, projects: await Project.find().sort({ createdAt: -1 }) });
     if (parts.join("/") === "admin/projects" && method === "POST") {
       const project = await new Project(body).save();

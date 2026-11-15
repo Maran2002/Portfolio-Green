@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import photoMine from "../assests/my_img_maran.jpeg";
 import Image from "next/image";
-import { Handshake } from "lucide-react";
+import { ArrowUpRight, Braces, Database, Handshake, Layers3 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   springCinematic,
@@ -55,7 +55,7 @@ const About = () => {
   useSectionReveal(containerRef, { target: ".reveal-item", stagger: 0.15, y: 15, start: "top 90%" });
 
   return (
-    <article ref={containerRef} className="py-24 bg-[#0a0a0a] border-t border-gray-800/50 relative overflow-hidden" id="about">
+    <article ref={containerRef} className="py-24 bg-[#0a0a0a] border-t border-gray-800/50 relative overflow-hidden about-editorial" id="about">
       {/* Background Glow */}
       <div
         ref={glowRef}
@@ -75,12 +75,13 @@ const About = () => {
       <div className="container mx-auto px-4 max-w-6xl relative z-10">
 
         {/* Section label */}
-        <div className="reveal-item opacity-0 flex items-center gap-4 mb-16">
+        <div className="reveal-item flex items-center gap-4 mb-12">
           <div className="w-12 h-0.5 bg-green-500"></div>
-          <span className="text-green-500 font-bold tracking-widest uppercase text-sm">About Me</span>
+          <span className="text-green-500 font-bold tracking-widest uppercase text-sm">A little about me</span>
+          <span className="about-section-index">01 — THE PERSON BEHIND THE BUILDS</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-12 lg:gap-20 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[.82fr_1.18fr] gap-12 lg:gap-20 items-start">
 
           {/* Image Side — slides in from left */}
           <motion.div
@@ -88,7 +89,7 @@ const About = () => {
             whileInView={{ x: 0, opacity: 1 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            className="relative"
+            className="relative about-portrait-column"
           >
             {/* Main image card */}
             <div className="relative rounded-2xl overflow-hidden border border-gray-800 shadow-2xl group aspect-3/4 about-portrait-frame">
@@ -122,39 +123,50 @@ const About = () => {
 
           {/* Content Side */}
           <div className="flex flex-col justify-center space-y-8 lg:py-8">
-            <div className="reveal-item opacity-0">
-              <span className="text-green-500 font-bold tracking-widest uppercase text-sm border border-green-500/30 px-4 py-1.5 rounded-full inline-block mb-4">
-                Engineering Mindset
-              </span>
-              <h2 className="text-4xl md:text-5xl font-black text-white mb-6 tracking-tight">
-                Building <span className="text-emerald-500">Scalable</span> UI
+            <div className="reveal-item">
+              <span className="about-kicker">Full stack, systems first</span>
+              <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 tracking-tight leading-[1.02]">
+                I make complex systems feel <span className="text-emerald-500">simple.</span>
               </h2>
+              <p className="about-intro">I’m Elamaran — a full-stack engineer who cares as much about what happens behind the screen as what people see on it.</p>
             </div>
 
-            <div className="space-y-6 text-gray-400 text-lg leading-relaxed">
-              <p className="reveal-item opacity-0">
-I am a Full-Stack Software Engineer with a strong focus on backend architecture and RESTful APIs across the MERN stack. I specialize in translating complex requirements into secure, scalable systems that perform under real load.              </p>
-
-              <p className="reveal-item opacity-0">
-Beyond just writing code, I prioritize system design, clean architecture, and reliable service integrations. Whether it's optimizing database queries, architecting microservices with Kafka and Nginx, or building secure APIs, my goal is to deliver robust, production-ready solutions.              </p>
+            <div className="about-focus-grid reveal-item">
+              <div className="about-focus-card">
+                <span><Braces size={17} /></span>
+                <div><strong>Good foundations</strong><p>Secure APIs, clean architecture, and code that stays understandable.</p></div>
+              </div>
+              <div className="about-focus-card">
+                <span><Database size={17} /></span>
+                <div><strong>Systems that scale</strong><p>Thoughtful data models, integrations, and services built for real use.</p></div>
+              </div>
+              <div className="about-focus-card">
+                <span><Layers3 size={17} /></span>
+                <div><strong>One complete product</strong><p>Bringing interface details and backend behavior together.</p></div>
+              </div>
             </div>
 
             {/* Stat counters */}
-            <div className="reveal-item opacity-0 grid grid-cols-3 gap-4 py-6 border-t border-b border-gray-800/50">
-              <StatCounter target={Number(USER_INFO.yearsExp) || 0}  suffix="+" label="Years Exp." />
-              <StatCounter target={Number(USER_INFO.projectsCount) || 0} suffix="+" label="Projects" />
-              <StatCounter target={Number(USER_INFO.clientsCount) || 0}  suffix="+"  label="Clients" />
+            <div className="reveal-item grid grid-cols-3 gap-4 py-5 border-t border-b border-gray-800/50 about-stats">
+              <StatCounter target={parseInt(USER_INFO.yearsExp, 10) || 0} suffix="+" label="Years building" />
+              <StatCounter target={parseInt(USER_INFO.projectsCount, 10) || 0} suffix="+" label="Projects" />
+              <StatCounter target={parseInt(USER_INFO.clientsCount, 10) || 0} suffix="+" label="Collaborations" />
             </div>
 
-            <div className="flex flex-wrap gap-4 reveal-item opacity-0">
+            <div className="about-stack-row reveal-item">
+              <span>IN MY TOOLKIT</span>
+              <div>{["React", "Node.js", "MongoDB", "REST APIs", "Kafka"].map((item) => <span key={item}>{item}</span>)}</div>
+            </div>
+
+            {/* <div className="flex flex-wrap gap-4 reveal-item">
               <motion.a
                 href="#contact"
                 {...tapPrimary}
-                className="flex items-center gap-2 px-8 py-4 bg-white text-black font-bold rounded-xl shadow-lg shadow-white/10"
+                className="flex items-center gap-2 px-7 py-3.5 bg-white text-black font-bold rounded-full shadow-lg shadow-white/10 about-contact-link"
               >
-                Let's Talk <Handshake className="w-5 h-5" />
+                Let's talk <Handshake className="w-5 h-5" /><ArrowUpRight className="w-4 h-4" />
               </motion.a>
-            </div>
+            </div> */}
           </div>
 
         </div>

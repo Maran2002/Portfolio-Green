@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { markPortfolioBootTask } from "../../utils/portfolioBoot";
 
 const vertexShader = `
   attribute float aSize;
@@ -501,6 +500,8 @@ export default function PortfolioScene({ showEngine = true }) {
       const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
       let scrollAmount = window.scrollY / Math.max(window.innerHeight, 1);
       let lastFrame = 0;
+      let heroVisible = false;
+      const desktop = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
       const onPointerMove = (event) => {
         if (event.pointerType === "touch" || reducedMotion) return;
         pointer.tx = (event.clientX / window.innerWidth - 0.5) * 2;
@@ -508,13 +509,6 @@ export default function PortfolioScene({ showEngine = true }) {
       };
       const onScroll = () => {
         scrollAmount = window.scrollY / Math.max(window.innerHeight, 1);
-        const atmosphere = 1 - Math.min(scrollAmount, 1) * 0.7;
-        fadeMaterials.forEach((material) => {
-          material.transparent = true;
-          material.opacity = material.userData.baseOpacity * atmosphere * (smallScreen ? 0.62 : 1);
-        });
-        if (engine) engine.visible = true;
-        canvas.style.opacity = "1";
       };
       const onResize = () => {
         const width = window.innerWidth;
@@ -548,29 +542,32 @@ export default function PortfolioScene({ showEngine = true }) {
           material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
         });
       };
-      const onVisibilityChange = () => {
-        if (document.visibilityState === "hidden") {
+      const syncRendering = () => {
+        const active = heroVisible && desktop.matches && !document.hidden;
+        canvas.dataset.active = String(active);
+        if (!active) {
           window.cancelAnimationFrame(frame);
           frame = 0;
           return;
         }
-        if (!reducedMotion && !frame) frame = window.requestAnimationFrame(renderFrame);
-        if (reducedMotion) renderer.render(scene, camera);
+        if (!frame) frame = window.requestAnimationFrame(renderFrame);
       };
       window.addEventListener("pointermove", onPointerMove, { passive: true });
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onResize, { passive: true });
-      document.addEventListener("visibilitychange", onVisibilityChange);
+      document.addEventListener("visibilitychange", syncRendering);
+      desktop.addEventListener("change", syncRendering);
       onScroll();
 
       const renderFrame = (now) => {
         if (disposed || document.visibilityState !== "visible") return;
-        const frameInterval = smallScreen ? 1000 / 32 : 1000 / 60;
-        if (now - lastFrame < frameInterval) {
+        const frameInterval = 1000 / 30;
+        const elapsed = now - lastFrame;
+        if (elapsed < frameInterval) {
           frame = window.requestAnimationFrame(renderFrame);
           return;
         }
-        lastFrame = now;
+        lastFrame = now - (elapsed % frameInterval);
         const time = now * 0.001;
         pointer.x += (pointer.tx - pointer.x) * 0.035;
         pointer.y += (pointer.ty - pointer.y) * 0.035;
@@ -596,13 +593,16 @@ export default function PortfolioScene({ showEngine = true }) {
           material.opacity = material.userData.baseOpacity * fade;
         });
         renderer.render(scene, camera);
+        canvas.dataset.ready ||= "true";
         frame = window.requestAnimationFrame(renderFrame);
       };
 
-      renderer.render(scene, camera);
-      canvas.dataset.ready = "true";
-      markPortfolioBootTask("scene");
-      if (!reducedMotion) frame = window.requestAnimationFrame(renderFrame);
+      const hero = document.getElementById("home");
+      const observer = new IntersectionObserver(([entry]) => {
+        heroVisible = entry.isIntersecting;
+        syncRendering();
+      });
+      if (hero) observer.observe(hero);
 
       return () => {
         disposed = true;
@@ -610,7 +610,9 @@ export default function PortfolioScene({ showEngine = true }) {
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onResize);
-        document.removeEventListener("visibilitychange", onVisibilityChange);
+        document.removeEventListener("visibilitychange", syncRendering);
+        desktop.removeEventListener("change", syncRendering);
+        observer.disconnect();
         scene.traverse((object) => {
           object.geometry?.dispose?.();
           if (object.material) {
@@ -621,7 +623,6 @@ export default function PortfolioScene({ showEngine = true }) {
       };
     } catch {
       canvas.dataset.failed = "true";
-      markPortfolioBootTask("scene", "failed");
       renderer?.dispose();
     }
 
